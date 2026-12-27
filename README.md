@@ -22,5 +22,7 @@ The app is in `app/build/outputs/apk/debug`. It has only been tested in the PICO
 - `app/src/main/java/com/example/tinycity/domain`: the rules of the city in plain Kotlin, with unit tests
 - `app/src/main/java/com/example/tinycity/content`: what you see, hear and touch
 - `tools`: the script that generates the sounds
+- `dev`: scripts that play and test the app in the emulator
+- `docs/NOTES.md`: how it was built with an AI agent, round by round
 
 Built with the help of Claude Code.
