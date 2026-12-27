@@ -70,6 +70,8 @@ class IslandScene(private val headPose: () -> HMDPose?) {
     private val wishIcons = WishIcons(toys)
     private val cloud = Cloud(toys)
     private val stormTest = testing("TinyCityStorms")
+    private val slowTest = testing("TinyCitySlow")
+    private var frameBegan = System.nanoTime()
     private var storm = newStorm()
     private var tutorial = Tutorial(city)
     private val star = Star()
@@ -319,7 +321,7 @@ class IslandScene(private val headPose: () -> HMDPose?) {
             return Outcome.TreeShaken(fruitFed, fruitStored, empty = tree.fruit == 0)
         }
         heldHouse?.let { return releaseRoof(it) }
-        if (storm.phase == Storm.Phase.HELD) return if (storm.release()) {
+        if (storm.phase == Storm.Phase.HELD) return if (storm.release((System.nanoTime() - frameBegan) / 1e9f)) {
             tutorial.stormThrown()
             cheerFor(CHEER_S)
             Outcome.StormThrown
@@ -379,6 +381,9 @@ class IslandScene(private val headPose: () -> HMDPose?) {
         if (backAgain) checkPlace(deltaSeconds)
         if (placing) placeIsland(deltaSeconds)
         if (!placed) return
+        frameBegan = System.nanoTime()
+        // For testing throws when the headset is busy.
+        if (slowTest && storm.phase == Storm.Phase.HELD) Thread.sleep(SLOW_FRAME_MS)
         val stormBefore = storm.phase
         storm.advance(deltaSeconds, running = tutorial.stormsMayCome && city.calm || stormTest && city.buildings.isNotEmpty())
         if (stormBefore == Storm.Phase.AWAY && storm.phase == Storm.Phase.ARRIVING) sounds.play(Cue.STORM, storm.at)
@@ -787,6 +792,7 @@ class IslandScene(private val headPose: () -> HMDPose?) {
 
         /** Or the building in the player's hand would hide the arrow. */
         const val OVER_CARRIED_M = 0.15f
+        const val SLOW_FRAME_MS = 120L
         const val BESIDE_CLOUD_M = 0.095f
 
         /** People on one roof stand 2.8 cm apart, so this is as wide as it can be. */

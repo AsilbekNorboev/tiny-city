@@ -104,3 +104,9 @@ Files named `r5-...` and so on are test results and pictures kept outside this r
 - Emulator: full game 19 of 19 (r15-play-game.txt), pause and tree OK, flicks 16 of 16 (r15-flicks.txt). The first three and the roof test ran before the confetti and icon fixes. 101 unit tests.
 - OPEN: one storm throw of 18 this round did not count (r15-tutorial-2.txt), cause unknown; the same test passed on the next run.
 - dev/apk/TinyCity-release-testkey.apk is this round's code except one debug-only log label. Test key only, not for submitting.
+
+## Round 16: a throw that did not count (2026-12-27)
+- Seen once in 18 throws. The game measured the cloud only once per frame, so when a frame was slow, the whole swipe arrived after the last measurement and counted as no movement.
+- Reproduced by making frames 120 ms longer while the cloud is held (dev/test-throws.ps1 -Slow; debug builds only): 7 of 7 throws failed. That this also caused the one failure seen earlier is likely, not proven.
+- Fixed: the place where the cloud is let go is measured too, with the real time. With slow frames, 4 of 4 throws then counted and 1 of 1 slow move still did not. At normal speed: flicks 16 of 16, full game 19 of 19. 105 unit tests pass.
+- Known: a move just under the throwing speed could count as a throw when frames are slow. Not reviewed by the critic.

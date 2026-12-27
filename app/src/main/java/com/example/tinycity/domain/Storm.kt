@@ -52,7 +52,7 @@ class Storm(private val firstAfter: Float = 25f, private val every: Float = 45f)
                 if (distance(at, HOME) < ARRIVED_WITHIN) phase = Phase.OVER
             }
             Phase.OVER -> ease(SPRING_RATE, dt)
-            Phase.HELD -> remember()
+            Phase.HELD -> remember(clock)
             Phase.THROWN -> {
                 thrownFor += dt
                 at = Spot(at.x + speed.x * dt, at.y + speed.y * dt, at.z + speed.z * dt)
@@ -70,7 +70,7 @@ class Storm(private val firstAfter: Float = 25f, private val every: Float = 45f)
         phase = Phase.HELD
         grabbedAt = at
         samples.clear()
-        remember()
+        remember(clock)
         return true
     }
 
@@ -79,9 +79,14 @@ class Storm(private val firstAfter: Float = 25f, private val every: Float = 45f)
         at = Spot(at.x + dx, max(MIN_HEIGHT, at.y + dy), at.z + dz)
     }
 
-    /** True when the cloud was thrown, or carried off the island. Otherwise it springs back. */
-    fun release(): Boolean {
+    /**
+     * True when the cloud was thrown, or carried off the island. Otherwise it springs back.
+     * [sinceFrame] is the time since the last [advance] began. When a frame is slow, a whole swipe can
+     * arrive after it, so the place where the cloud was let go is measured too.
+     */
+    fun release(sinceFrame: Float = 0f): Boolean {
         if (phase != Phase.HELD) return false
+        remember(clock + max(0f, sinceFrame))
         val flick = fastest()
         val pace = length(flick)
         val thrown = pace >= FLICK_SPEED && flick.y > -pace * MAX_DOWNWARD
@@ -107,9 +112,10 @@ class Storm(private val firstAfter: Float = 25f, private val every: Float = 45f)
         if (phase == Phase.HELD) phase = Phase.OVER
     }
 
-    private fun remember() {
-        samples.addLast(Sample(clock, at))
-        while (samples.first().time < clock - RECENT_SECONDS) samples.removeFirst()
+    private fun remember(now: Float) {
+        samples.addLast(Sample(now, at))
+        // Keeps one older sample, so there is something to compare with after a very slow frame.
+        while (samples.size > 2 && samples[1].time < now - RECENT_SECONDS) samples.removeFirst()
     }
 
     /**

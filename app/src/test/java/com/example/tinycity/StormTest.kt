@@ -67,6 +67,28 @@ class StormTest {
         assertTrue(storm.release())
     }
 
+    @Test fun aSwipeThatArrivesAfterASlowFrameStillThrows() {
+        for (late in listOf(0.12f, 0.2f)) {
+            arrive(); storm.grab(); storm.advance(0.08f, true); storm.move(0.113f, 0f, 0f)
+            assertTrue("$late s late", storm.release(sinceFrame = late)); wait(2f)
+        }
+    }
+
+    @Test fun aSwipeDuringOneVerySlowFrameStillThrows() {
+        arrive(); storm.grab(); wait(0.1f); storm.move(0.2f, 0f, 0f)
+        assertTrue(storm.release(sinceFrame = 0.35f))
+    }
+
+    @Test fun aSlowMoveThatArrivesAfterASlowFrameDoesNotThrow() {
+        arrive(); storm.grab(); swipe(0.2f, 0f, 0f, 0.3f); storm.move(0.2f * 0.12f, 0f, 0f)
+        assertFalse(storm.release(sinceFrame = 0.12f))
+    }
+
+    @Test fun movingInTheLastMomentIsNotEnoughToMeasure() {
+        arrive(); storm.grab(); wait(0.5f); storm.move(0.01f, 0f, 0f)
+        assertFalse(storm.release(sinceFrame = 0.002f))
+    }
+
     @Test fun aTapOnAnArrivingCloudDoesNotThrowIt() {
         while (storm.phase != Phase.ARRIVING) wait(0.05f)
         assertTrue(storm.grab()); assertFalse(storm.release())
